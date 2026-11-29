@@ -43,3 +43,6 @@ next-env.d.ts
 # Examples are safe to commit
 !.env.example
 /.next-hosted/
+
+# Vercel project link for this computer
+.vercel
