@@ -1,0 +1,11 @@
+# Never upload local secrets or build output. Vercel gets settings from its
+# own (encrypted) environment variables.
+.env
+.env.*
+!.env.example
+.next
+.next-hosted
+node_modules
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
