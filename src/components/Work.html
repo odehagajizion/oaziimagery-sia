@@ -34,11 +34,54 @@
 <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px">
 <button type="button" onClick="{{prev}}" aria-label="Previous project" style="font: inherit; cursor: pointer; width: 48px; height: 48px; border-radius: 50%; background: transparent; border: 1.5px solid #4A433D; color: #F4EFE9; font-size: 18px">←</button>
 <button type="button" onClick="{{next}}" aria-label="Next project" style="font: inherit; cursor: pointer; width: 48px; height: 48px; border-radius: 50%; background: transparent; border: 1.5px solid #4A433D; color: #F4EFE9; font-size: 18px">→</button>
-<a href="Contact.dc.html" style="background: #16429B; color: #FFFFFF; text-decoration: none; padding: 13px 22px; border-radius: 999px; font-weight: 600">Start a project like this</a>
+<button type="button" onClick="{{readStory}}" style="font: inherit; cursor: pointer; background: #16429B; color: #FFFFFF; border: none; padding: 13px 22px; border-radius: 999px; font-weight: 600">Read the full story ↓</button>
+<a href="Contact.dc.html" style="border: 1.5px solid #4A433D; color: #F4EFE9; text-decoration: none; padding: 12px 22px; border-radius: 999px; font-weight: 600">Start a project like this</a>
 </div>
 </div>
 </article>
 </section>
+
+
+<section id="story" aria-label="The full story" style="max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; border-top: 1px solid #3A3C3F; padding-top: 40px">
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #8FAEE6">THE STORY</div>
+<h2 tabindex="-1" data-focus="{{focusStory}}" style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: clamp(26px, 2.8vw, 38px); line-height: 1.12; font-weight: 600; outline: none">{{active.title}}</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: #C9C0B6"><span><strong style="color: #F4EFE9; font-weight: 600">Partner:</strong> {{active.partner}}</span><span><strong style="color: #F4EFE9; font-weight: 600">Where:</strong> {{active.place}}</span></div>
+</div>
+<div style="flex: 1 1 560px; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{active.story}}" as="para" hint-placeholder-count="3">
+<p style="margin: 0; font-size: 17px; line-height: 1.7; color: #E5DED3">{{para}}</p>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{active.hasGallery}}">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 13px; color: #B5ADA5">{{active.count}} · select a photo to view it full size</div>
+<div class="oz-gallery">
+<sc-for list="{{active.gallery}}" as="ph" hint-placeholder-count="9">
+<button type="button" onClick="{{ph.open}}" aria-label="View photo: {{ph.alt}}" style="font: inherit; cursor: zoom-in; padding: 0; border: none; background: #232527; border-radius: 12px; overflow: hidden; display: block">
+<img src="{{ph.src}}" alt="{{ph.alt}}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; display: block">
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</section>
+
+<sc-if value="{{lb}}">
+<div role="dialog" aria-modal="true" aria-label="Photo viewer" style="position: fixed; inset: 0; z-index: 60; background: rgba(20,21,22,0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px">
+<img src="{{lb.src}}" alt="{{lb.alt}}" style="position: absolute; inset: 64px 20px 120px; width: calc(100% - 40px); height: calc(100% - 184px); object-fit: contain">
+<div style="position: absolute; left: 20px; right: 20px; bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="font-size: 14px; line-height: 1.5; color: #E5DED3; max-width: 760px">{{lb.alt}} <span style="color: #B5ADA5">· {{lb.pos}}</span></div>
+<div style="display: flex; gap: 10px">
+<button type="button" onClick="{{lb.prev}}" aria-label="Previous photo" style="font: inherit; cursor: pointer; width: 48px; height: 48px; border-radius: 50%; background: transparent; border: 1.5px solid #4A433D; color: #F4EFE9; font-size: 18px">←</button>
+<button type="button" onClick="{{lb.next}}" aria-label="Next photo" style="font: inherit; cursor: pointer; width: 48px; height: 48px; border-radius: 50%; background: transparent; border: 1.5px solid #4A433D; color: #F4EFE9; font-size: 18px">→</button>
+</div>
+</div>
+<button type="button" data-focus="true" onClick="{{lb.close}}" aria-label="Close photo viewer" style="position: absolute; top: 14px; right: 16px; font: inherit; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; background: #16429B; border: none; color: #FFFFFF; font-size: 20px">✕</button>
+</div>
+</sc-if>
 
 
 <section style="max-width: 1240px; margin: 0 auto; padding: 0 24px 96px">
