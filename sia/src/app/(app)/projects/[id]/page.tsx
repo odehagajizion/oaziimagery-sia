@@ -12,6 +12,7 @@ import { ProposalSummary, Row } from "@/components/ProposalSummary";
 import { NewProposal } from "./NewProposal";
 import { ProposalResponse } from "./ProposalResponse";
 import { PrepareAgreement } from "./PrepareAgreement";
+import { Costs, Deliverables, Shoots, StatusTag, Tasks, TeamEditor, type Cost, type Deliverable, type Shoot, type Task } from "./Production";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -28,14 +29,17 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     .maybeSingle();
   if (!project) notFound();
 
-  const [{ data: proposals }, { data: fee }, { data: members }, { data: events }, { data: contracts }, { data: invoices }] = await Promise.all([
+  const [{ data: proposals }, { data: fee }, { data: members }, { data: events }, { data: contracts }, { data: invoices }, { data: deliverables }, { data: shoots }] = await Promise.all([
     supabase.from("proposals").select("*").eq("project_id", id).order("version", { ascending: false }),
     supabase.from("project_finance").select("fee_kobo").eq("project_id", id).maybeSingle(),
     supabase.from("project_members").select("role, people(id, full_name, title)").eq("project_id", id),
     supabase.from("stage_events").select("from_stage, to_stage, note, created_at").eq("project_id", id).order("created_at", { ascending: false }),
     supabase.from("contracts").select("id, reference, status, sent_at, completed_at").eq("project_id", id).neq("status", "void").order("created_at", { ascending: false }),
     supabase.from("invoices").select("id, reference, label, amount_kobo, status, due_label, paid_at").eq("project_id", id).neq("status", "void").order("created_at"),
+    supabase.from("deliverables").select("id, title, format, due_on, status").eq("project_id", id).order("position").order("created_at"),
+    supabase.from("shoots").select("id, title, starts_at, location, notes, status").eq("project_id", id).order("starts_at"),
   ]);
+  const production = project.stage >= 3;
   const agreement = (contracts ?? [])[0] ?? null;
   const org = (project.organisations as unknown as { name: string } | null)?.name ?? "";
   const latest = ((proposals ?? []) as Proposal[]).find((p) => p.status !== "withdrawn") ?? null;
@@ -43,7 +47,17 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
   const lead = team.find((m) => m.role === "lead");
 
   if (person.role === "client") {
-    return <ClientProject project={project} org={org} proposal={latest} agreement={agreement} invoices={invoices ?? []} />;
+    return (
+      <ClientProject
+        project={project}
+        org={org}
+        proposal={latest}
+        agreement={agreement}
+        invoices={invoices ?? []}
+        deliverables={production ? ((deliverables ?? []) as Deliverable[]) : []}
+        shoots={production ? ((shoots ?? []) as Shoot[]).filter((s) => s.status !== "cancelled") : []}
+      />
+    );
   }
 
   const isLead = person.role === "admin" || lead?.id === person.id;
@@ -59,9 +73,20 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     proposal: latest ? { id: latest.id, status: latest.status, view_count: latest.view_count } : null,
   };
   const step = nextStep(board);
-  const { data: templates } = isLead
-    ? await supabase.from("templates").select("id, name").eq("active", true).order("name")
-    : { data: [] };
+  const [{ data: templates }, { data: tasks }, { data: costs }, { data: people }] = await Promise.all([
+    isLead ? supabase.from("templates").select("id, name").eq("active", true).order("name") : Promise.resolve({ data: [] }),
+    production
+      ? supabase.from("tasks").select("id, title, assignee_id, due_on, done_at, shoot_id").eq("project_id", id).order("position").order("created_at")
+      : Promise.resolve({ data: [] }),
+    production && isLead
+      ? supabase.from("costs").select("id, label, category, amount_kobo, spent_on, people!costs_logged_by_fkey(full_name)").eq("project_id", id).order("spent_on", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    isLead ? supabase.rpc("assignable_people", { p_project: id }) : Promise.resolve({ data: [] }),
+  ]);
+  const costRows: Cost[] = ((costs ?? []) as unknown as (Omit<Cost, "logged_by_name"> & { people: { full_name: string } | null })[]).map(
+    ({ people: who, ...c }) => ({ ...c, logged_by_name: who?.full_name ?? null }),
+  );
+  const shootRows = (shoots ?? []) as Shoot[];
 
   return (
     <>
@@ -77,6 +102,34 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       <Stepper stage={project.stage} />
 
       {step && <MovePanel projectId={project.id} title={project.title} step={step} canMove={isLead} isAdmin={person.role === "admin"} />}
+
+      {production && (
+        <section aria-labelledby="production" className="mt-4">
+          <h2 id="production" className="mb-3 text-xl font-bold tracking-tight">
+            Production
+          </h2>
+          <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+            <div className="flex flex-col gap-4">
+              <Card title="Tasks">
+                <Tasks projectId={project.id} items={(tasks ?? []) as Task[]} team={team} shoots={shootRows} canPlan={isLead} me={person.id} />
+              </Card>
+              <Card title="Shoot days">
+                <Shoots projectId={project.id} items={shootRows} canPlan={isLead} />
+              </Card>
+            </div>
+            <div className="flex flex-col gap-4">
+              <Card title="Deliverables">
+                <Deliverables projectId={project.id} items={(deliverables ?? []) as Deliverable[]} canPlan={isLead} />
+              </Card>
+              {isLead && (
+                <Card title="Costs">
+                  <Costs projectId={project.id} items={costRows} fee={fee?.fee_kobo ?? null} shoots={shootRows} />
+                </Card>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <div className="flex flex-col gap-4">
@@ -154,7 +207,14 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
 
         <div className="flex flex-col gap-4">
           <Card title="Team">
-            {team.length ? (
+            {isLead ? (
+              <TeamEditor
+                projectId={project.id}
+                team={team}
+                people={(people ?? []) as { id: string; full_name: string; role: string; title: string | null }[]}
+                isAdmin={person.role === "admin"}
+              />
+            ) : team.length ? (
               <ul className="flex flex-col gap-3">
                 {team.map((m) => (
                   <li key={m.id} className="flex items-center gap-3">
@@ -228,12 +288,16 @@ async function ClientProject({
   proposal,
   agreement,
   invoices,
+  deliverables,
+  shoots,
 }: {
   project: { id: string; title: string; stage: number };
   org: string;
   proposal: Proposal | null;
   agreement: ClientAgreement;
   invoices: ClientInvoice[];
+  deliverables: Deliverable[];
+  shoots: Shoot[];
 }) {
   const toPay = invoices.find((i) => i.status === "sent");
   if (proposal && proposal.status === "sent") {
@@ -290,6 +354,49 @@ async function ClientProject({
             </ul>
           )}
         </Card>
+      )}
+
+      {(shoots.length > 0 || deliverables.length > 0) && (
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <Card title="Shoot days">
+            {shoots.length ? (
+              <ul className="flex flex-col gap-3">
+                {shoots.map((s) => (
+                  <li key={s.id}>
+                    <div className="font-semibold">
+                      {s.title}
+                      {s.status === "done" ? " · done" : ""}
+                    </div>
+                    <div className="text-sm text-body">
+                      {slotLabel(s.starts_at)}
+                      {s.location ? ` · ${s.location}` : ""}
+                    </div>
+                    {s.notes && <p className="mt-1 whitespace-pre-line text-sm text-muted">{s.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>We&apos;ll share the shoot days here once they&apos;re booked.</Empty>
+            )}
+          </Card>
+          <Card title="What we're making">
+            {deliverables.length ? (
+              <ul className="flex flex-col divide-y divide-line">
+                {deliverables.map((d) => (
+                  <li key={d.id} className="flex items-center justify-between gap-2 py-2.5">
+                    <span>
+                      <span className="block font-semibold">{d.title}</span>
+                      {d.format && <span className="block text-sm text-muted">{d.format}</span>}
+                    </span>
+                    <StatusTag status={d.status} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>The list of deliverables appears here as production is planned.</Empty>
+            )}
+          </Card>
+        </div>
       )}
 
       {proposal ? (

@@ -73,3 +73,8 @@ export function todayRangeWAT(now: Date = new Date()) {
   const ymd = now.toLocaleDateString("en-CA", { timeZone: TZ }); // YYYY-MM-DD
   return { start: `${ymd}T00:00:00+01:00`, end: `${ymd}T23:59:59+01:00` };
 }
+
+// A moment n days ago, as an ISO string (for "since" filters in queries).
+export function daysAgo(n: number) {
+  return new Date(Date.now() - n * 86_400_000).toISOString();
+}

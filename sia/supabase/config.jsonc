@@ -478,6 +478,10 @@
     // Called by Paystack; checks Paystack's signature instead of a login.
     "paystack-webhook": {
       "verify_jwt": false
+    },
+    // Called by pg_cron; checks the shared secret in Vault instead of a login.
+    "send-outbox": {
+      "verify_jwt": false
     }
   },
 
