@@ -76,7 +76,10 @@ Deno.serve(async (req) => {
 
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || null;
   if (!(await turnstileOk(text(f["cf-turnstile-response"], 2048), ip))) {
-    return reply(400, { ok: false, error: "Please confirm you're not a robot and try again." }, origin);
+    return reply(400, {
+      ok: false,
+      error: "We couldn't confirm you're not a robot. Please wait a few seconds and press Send again, or email info@oaziimagery.org.",
+    }, origin);
   }
 
   const name = text(f.name, 120);
