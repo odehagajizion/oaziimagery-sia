@@ -84,6 +84,21 @@ class Component extends DCLogic {
       e.preventDefault();
       if (s.sending) return;
       const fields = new URLSearchParams(new FormData(e.target));
+      // Check the form here rather than with the browser's own pop-ups, which
+      // are easy to miss on a phone (some phone browsers show nothing).
+      const missing = [];
+      if (!(fields.get('name') || '').trim()) missing.push('your name');
+      if (!(fields.get('organisation') || '').trim()) missing.push('your organisation');
+      const email = (fields.get('email') || '').trim();
+      if (!email) missing.push('your email address');
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('a valid email address (like name@example.org)');
+      if (!(fields.get('message') || '').trim()) missing.push('a few words about your story');
+      if (missing.length) {
+        const last = missing.pop();
+        this.setState({ error: 'Please add ' + (missing.length ? missing.join(', ') + ' and ' : '') + last + '.' });
+        return;
+      }
+      fields.set('email', email);
       this.setState({ sending: true, error: '' });
       turnstileToken()
         .then((token) => {
