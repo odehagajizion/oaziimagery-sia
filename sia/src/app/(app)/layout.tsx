@@ -9,7 +9,7 @@ function navFor(role: AppRole, newEnquiries: number): NavItem[] {
   const all: Record<string, NavItem> = {
     overview: { href: "/", label: "Overview", icon: "overview" },
     enquiries: { href: "/enquiries", label: "Enquiries", icon: "enquiries", badge: newEnquiries },
-    pipeline: { href: "/pipeline", label: "Pipeline", icon: "pipeline", soon: true },
+    pipeline: { href: "/pipeline", label: "Pipeline", icon: "pipeline" },
     schedule: { href: "/schedule", label: "Schedule", icon: "schedule", soon: true },
     finance: { href: "/finance", label: "Finance", icon: "finance", soon: true },
     contracts: { href: "/contracts", label: "Contracts", icon: "contracts", soon: true },
@@ -17,7 +17,7 @@ function navFor(role: AppRole, newEnquiries: number): NavItem[] {
     portal: { href: "/portal", label: "Client portal", icon: "portal", soon: true },
     reports: { href: "/reports", label: "Reports", icon: "reports", soon: true },
     automations: { href: "/automations", label: "Automations", icon: "automations", soon: true },
-    templates: { href: "/templates", label: "Templates", icon: "templates", soon: true },
+    templates: { href: "/templates", label: "Templates", icon: "templates" },
     team: { href: "/team", label: "Team", icon: "team" },
     jobs: { href: "/", label: "My editing jobs", icon: "jobs" },
     space: { href: "/", label: "My projects", icon: "overview" },

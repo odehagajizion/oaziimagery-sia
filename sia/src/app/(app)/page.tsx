@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getPerson, initials, type Person } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { greeting, longDate, naira, slotLabel, STAGES, todayRangeWAT } from "@/lib/format";
@@ -85,6 +86,7 @@ async function AdminOverview({ person }: { person: Person }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Client journey funnel">
+          <Link href="/pipeline" className="-mt-2 mb-3 block text-sm font-semibold text-blue">Open the pipeline →</Link>
           <ul className="flex flex-col gap-2.5">
             {funnel.map((f, i) => (
               <li key={f.label} className="grid grid-cols-[120px_1fr_24px] items-center gap-3 text-[15px] sm:grid-cols-[140px_1fr_24px]">
@@ -175,22 +177,33 @@ async function MyProjects({ person }: { person: Person }) {
   const { data } = await supabase.from("projects").select("id, title, stage, due_on, organisations(name)").order("updated_at", { ascending: false });
   const projects = data ?? [];
   const heading = person.role === "editor" ? "My editing jobs" : person.role === "client" ? "Your projects" : "My projects";
+  const { data: waiting } = person.role === "client"
+    ? await supabase.from("proposals").select("project_id").eq("status", "sent")
+    : { data: [] };
 
   return (
     <>
       <PageHeader title={`${greeting()}, ${person.full_name.split(" ")[0]}`} subtitle={longDate()} actions={<span />} />
+      {(waiting ?? []).length > 0 && (
+        <Link href={`/projects/${waiting![0]!.project_id}`} className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-blue px-5 py-4 font-semibold text-white">
+          <span>Your proposal is ready to review</span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
       <Card title={heading}>
         {projects.length ? (
           <ul className="flex flex-col divide-y divide-line">
             {projects.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
-                <div>
-                  <div className="font-semibold">{p.title}</div>
-                  <div className="text-sm text-muted">{(p.organisations as unknown as { name: string } | null)?.name}</div>
-                </div>
-                <span className="rounded-full bg-blue-tint px-3 py-1 text-xs font-semibold text-blue">
-                  Stage {p.stage + 1} · {STAGES[p.stage]}
-                </span>
+              <li key={p.id} className="py-3 first:pt-0">
+                <Link href={`/projects/${p.id}`} className="flex flex-wrap items-center justify-between gap-2 hover:underline">
+                  <div>
+                    <div className="font-semibold">{p.title}</div>
+                    <div className="text-sm text-muted">{(p.organisations as unknown as { name: string } | null)?.name}</div>
+                  </div>
+                  <span className="rounded-full bg-blue-tint px-3 py-1 text-xs font-semibold text-blue">
+                    Stage {p.stage + 1} · {STAGES[p.stage]}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

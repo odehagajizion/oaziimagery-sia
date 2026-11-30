@@ -1,0 +1,251 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getPerson, initials } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import { slotLabel, STAGES } from "@/lib/format";
+import { nairaFull, nextStep, PROPOSAL_LABEL, type BoardProject, type Proposal } from "@/lib/pipeline";
+import { Card, Empty, PageHeader } from "@/components/ui";
+import { Icons } from "@/components/icons";
+import { MovePanel } from "../../pipeline/MovePanel";
+import { ProposalSummary, Row } from "@/components/ProposalSummary";
+import { NewProposal } from "./NewProposal";
+import { ProposalResponse } from "./ProposalResponse";
+
+export const metadata: Metadata = { title: "Project" };
+
+export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
+  const { id } = await params;
+  const person = await getPerson();
+  const supabase = await createClient();
+
+  // RLS returns nothing for projects this person may not see.
+  const { data: project } = await supabase
+    .from("projects")
+    .select("id, title, service, brief, stage, due_on, agreement_signed_at, deposit_paid_at, created_at, organisations(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!project) notFound();
+
+  const [{ data: proposals }, { data: fee }, { data: members }, { data: events }] = await Promise.all([
+    supabase.from("proposals").select("*").eq("project_id", id).order("version", { ascending: false }),
+    supabase.from("project_finance").select("fee_kobo").eq("project_id", id).maybeSingle(),
+    supabase.from("project_members").select("role, people(id, full_name, title)").eq("project_id", id),
+    supabase.from("stage_events").select("from_stage, to_stage, note, created_at").eq("project_id", id).order("created_at", { ascending: false }),
+  ]);
+  const org = (project.organisations as unknown as { name: string } | null)?.name ?? "";
+  const latest = ((proposals ?? []) as Proposal[]).find((p) => p.status !== "withdrawn") ?? null;
+  const team = (members ?? []).map((m) => ({ role: m.role as string, ...(m.people as unknown as { id: string; full_name: string; title: string | null }) }));
+  const lead = team.find((m) => m.role === "lead");
+
+  if (person.role === "client") {
+    return <ClientProject project={project} org={org} proposal={latest} />;
+  }
+
+  const isLead = person.role === "admin" || lead?.id === person.id;
+  const board: BoardProject = {
+    id: project.id,
+    title: project.title,
+    stage: project.stage,
+    org,
+    leadName: lead?.full_name ?? null,
+    fee: fee?.fee_kobo ?? null,
+    agreementSigned: Boolean(project.agreement_signed_at),
+    depositPaid: Boolean(project.deposit_paid_at),
+    proposal: latest ? { id: latest.id, status: latest.status, view_count: latest.view_count } : null,
+  };
+  const step = nextStep(board);
+  const { data: templates } = isLead
+    ? await supabase.from("templates").select("id, name").eq("active", true).order("name")
+    : { data: [] };
+
+  return (
+    <>
+      <Link href="/pipeline" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-blue">
+        ← Pipeline
+      </Link>
+      <PageHeader
+        title={project.title}
+        subtitle={`${org}${lead ? ` · Lead: ${lead.full_name}` : ""}`}
+        actions={<span className="rounded-full bg-blue-tint px-3 py-1.5 text-sm font-semibold text-blue">{STAGES[project.stage]}</span>}
+      />
+
+      <Stepper stage={project.stage} />
+
+      {step && <MovePanel projectId={project.id} title={project.title} step={step} canMove={isLead} isAdmin={person.role === "admin"} />}
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <div className="flex flex-col gap-4">
+          <Card title="Proposal">
+            {latest ? (
+              <ProposalSummary p={latest} showFee />
+            ) : (
+              <Empty>No proposal yet.</Empty>
+            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+              {latest && (
+                <Link href={`/proposals/${latest.id}`} className="inline-flex h-10 items-center rounded-xl border border-line-2 bg-white px-4 text-sm font-semibold">
+                  {latest.status === "draft" && isLead ? "Edit draft" : "Open proposal"}
+                </Link>
+              )}
+              {isLead && (!latest || latest.status === "declined") && project.stage <= 2 && (
+                <NewProposal projectId={project.id} templates={templates ?? []} label={latest ? "Write a new version" : "Write proposal"} />
+              )}
+            </div>
+          </Card>
+
+          <Card title="Brief">
+            <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
+              <Fact label="Service" value={project.service ?? "Not set"} />
+              <Fact label="Due" value={project.due_on ? new Date(project.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not set"} />
+              {fee && <Fact label="Fee" value={fee.fee_kobo != null ? nairaFull(fee.fee_kobo) : "Not set"} />}
+              <Fact label="Agreement" value={project.agreement_signed_at ? "Signed" : "Not signed yet"} />
+            </dl>
+            {project.brief && <p className="mt-4 whitespace-pre-line leading-relaxed text-body">{project.brief}</p>}
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card title="Team">
+            {team.length ? (
+              <ul className="flex flex-col gap-3">
+                {team.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-xs font-bold">{initials(m.full_name)}</span>
+                    <div className="leading-tight">
+                      <div className="font-semibold">{m.full_name}</div>
+                      <div className="text-sm text-muted capitalize">{m.role}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty>No one assigned yet.</Empty>
+            )}
+          </Card>
+
+          <Card title="History">
+            <ol className="flex flex-col gap-3 text-sm">
+              {(events ?? []).map((e, i) => (
+                <li key={i} className="border-l-2 border-line pl-3">
+                  <div className="font-semibold">
+                    {e.from_stage === e.to_stage ? STAGES[e.to_stage] : `${STAGES[e.from_stage ?? 0]} → ${STAGES[e.to_stage]}`}
+                  </div>
+                  {e.note && <div className="text-body">{e.note}</div>}
+                  <div className="text-muted">{slotLabel(e.created_at)}</div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Stepper({ stage }: { stage: number }) {
+  return (
+    <ol aria-label="Journey" className="-mx-4 mb-2 flex gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {STAGES.map((s, i) => (
+        <li
+          key={s}
+          aria-current={i === stage ? "step" : undefined}
+          className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${
+            i === stage ? "bg-blue text-white" : i < stage ? "bg-blue-tint text-blue" : "bg-white text-muted"
+          }`}
+        >
+          {(i === 3 || i === 4) && <Icons.lock width={11} height={11} />}
+          {s}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="font-semibold">{value}</dd>
+    </div>
+  );
+}
+
+// The client's view of their project: plain progress and their proposal.
+async function ClientProject({
+  project,
+  org,
+  proposal,
+}: {
+  project: { id: string; title: string; stage: number };
+  org: string;
+  proposal: Proposal | null;
+}) {
+  if (proposal && proposal.status === "sent") {
+    const supabase = await createClient();
+    await supabase.rpc("record_proposal_view", { p_proposal: proposal.id });
+  }
+  const deposit = proposal?.fee_kobo != null ? Math.round((proposal.fee_kobo * proposal.deposit_percent) / 100) : null;
+
+  return (
+    <>
+      <Link href="/" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-blue">
+        ← Your projects
+      </Link>
+      <PageHeader title={project.title} subtitle={`${org} · Stage ${project.stage + 1} of 8: ${STAGES[project.stage]}`} actions={<span />} />
+      <Stepper stage={project.stage} />
+
+      {proposal ? (
+        <Card className="mt-4">
+          <p className="text-xs font-bold tracking-[0.12em] text-blue">{proposal.title.toUpperCase()}</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
+            {proposal.status === "sent" ? "Your proposal is ready to review" : PROPOSAL_LABEL[proposal.status]}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            {proposal.reference}
+            {proposal.valid_until && proposal.status === "sent"
+              ? ` · valid until ${new Date(proposal.valid_until).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
+              : ""}
+          </p>
+          {proposal.summary && <p className="mt-4 leading-relaxed text-body">{proposal.summary}</p>}
+
+          <h3 className="mt-5 font-semibold">What you get</h3>
+          <ul className="mt-2 flex flex-col gap-2">
+            {proposal.deliverables.map((d) => (
+              <li key={d} className="flex gap-2 text-[15px]">
+                <span className="text-green" aria-hidden>
+                  ✓
+                </span>
+                {d}
+              </li>
+            ))}
+          </ul>
+
+          <dl className="mt-5 divide-y divide-line rounded-2xl border border-line px-4 text-[15px]">
+            {proposal.shoot_days != null && (
+              <Row label="Shoot days" value={`${proposal.shoot_days}${proposal.shoot_location ? ` in ${proposal.shoot_location}` : ""}`} />
+            )}
+            <Row label="Fee" value={nairaFull(proposal.fee_kobo)} />
+            {deposit != null && <Row label="Deposit before production" value={`${proposal.deposit_percent}% · ${nairaFull(deposit)}`} />}
+          </dl>
+
+          {proposal.status === "sent" ? (
+            <ProposalResponse proposalId={proposal.id} />
+          ) : proposal.status === "accepted" ? (
+            <p className="mt-5 rounded-xl bg-green-tint px-4 py-3 text-sm font-medium text-green">
+              You accepted this proposal. Your service agreement to sign comes next.
+            </p>
+          ) : proposal.status === "declined" ? (
+            <p className="mt-5 rounded-xl bg-cream px-4 py-3 text-sm text-body">
+              You asked for changes: &ldquo;{proposal.client_note}&rdquo;. We&apos;ll send an updated proposal.
+            </p>
+          ) : null}
+        </Card>
+      ) : (
+        <Card className="mt-4">
+          <Empty>We&apos;re preparing your proposal. You&apos;ll get an email when it&apos;s ready to review here.</Empty>
+        </Card>
+      )}
+    </>
+  );
+}
