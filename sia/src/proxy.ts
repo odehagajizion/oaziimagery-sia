@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims);
   const path = request.nextUrl.pathname;
+  if (path.startsWith("/auth/")) return response;
 
   if (!signedIn && !path.startsWith("/sign-in")) {
     const url = request.nextUrl.clone();
@@ -33,7 +34,7 @@ export async function proxy(request: NextRequest) {
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (signedIn && path.startsWith("/sign-in")) {
+  if (signedIn && path.startsWith("/sign-in") && !request.nextUrl.searchParams.has("ended")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

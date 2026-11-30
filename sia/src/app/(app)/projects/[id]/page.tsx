@@ -11,6 +11,7 @@ import { MovePanel } from "../../pipeline/MovePanel";
 import { ProposalSummary, Row } from "@/components/ProposalSummary";
 import { NewProposal } from "./NewProposal";
 import { ProposalResponse } from "./ProposalResponse";
+import { PrepareAgreement } from "./PrepareAgreement";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -27,19 +28,22 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     .maybeSingle();
   if (!project) notFound();
 
-  const [{ data: proposals }, { data: fee }, { data: members }, { data: events }] = await Promise.all([
+  const [{ data: proposals }, { data: fee }, { data: members }, { data: events }, { data: contracts }, { data: invoices }] = await Promise.all([
     supabase.from("proposals").select("*").eq("project_id", id).order("version", { ascending: false }),
     supabase.from("project_finance").select("fee_kobo").eq("project_id", id).maybeSingle(),
     supabase.from("project_members").select("role, people(id, full_name, title)").eq("project_id", id),
     supabase.from("stage_events").select("from_stage, to_stage, note, created_at").eq("project_id", id).order("created_at", { ascending: false }),
+    supabase.from("contracts").select("id, reference, status, sent_at, completed_at").eq("project_id", id).neq("status", "void").order("created_at", { ascending: false }),
+    supabase.from("invoices").select("id, reference, label, amount_kobo, status, due_label, paid_at").eq("project_id", id).neq("status", "void").order("created_at"),
   ]);
+  const agreement = (contracts ?? [])[0] ?? null;
   const org = (project.organisations as unknown as { name: string } | null)?.name ?? "";
   const latest = ((proposals ?? []) as Proposal[]).find((p) => p.status !== "withdrawn") ?? null;
   const team = (members ?? []).map((m) => ({ role: m.role as string, ...(m.people as unknown as { id: string; full_name: string; title: string | null }) }));
   const lead = team.find((m) => m.role === "lead");
 
   if (person.role === "client") {
-    return <ClientProject project={project} org={org} proposal={latest} />;
+    return <ClientProject project={project} org={org} proposal={latest} agreement={agreement} invoices={invoices ?? []} />;
   }
 
   const isLead = person.role === "admin" || lead?.id === person.id;
@@ -93,6 +97,49 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
               )}
             </div>
           </Card>
+
+          <Card title="Service agreement">
+            {agreement ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-semibold">{agreement.reference}</div>
+                  <div className="text-sm text-muted">
+                    {agreement.status === "signed"
+                      ? `Fully signed ${new Date(agreement.completed_at!).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+                      : agreement.status === "sent"
+                        ? "Sent, waiting for the client to sign"
+                        : "Draft, not sent yet"}
+                  </div>
+                </div>
+                <Link href={`/agreements/${agreement.id}`} className="inline-flex h-10 items-center rounded-xl border border-line-2 bg-white px-4 text-sm font-semibold">
+                  {agreement.status === "draft" ? "Review and send" : "Open agreement"}
+                </Link>
+              </div>
+            ) : latest?.status === "accepted" && isLead ? (
+              <PrepareAgreement projectId={project.id} />
+            ) : (
+              <Empty>The agreement is prepared once the client accepts the proposal.</Empty>
+            )}
+          </Card>
+
+          {person.role === "admin" && (invoices ?? []).length > 0 && (
+            <Card title="Invoices">
+              <ul className="flex flex-col divide-y divide-line">
+                {invoices!.map((i) => (
+                  <li key={i.id}>
+                    <Link href={`/invoices/${i.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:underline">
+                      <span className="text-[15px]">
+                        <strong>{i.reference}</strong> · {i.label}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i.status === "paid" ? "bg-green-tint text-green" : "bg-amber-tint text-amber"}`}>
+                        {nairaFull(i.amount_kobo)} · {i.status === "paid" ? "Paid" : "Due"}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card title="Brief">
             <dl className="grid gap-3 text-[15px] sm:grid-cols-2">
@@ -172,15 +219,23 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 // The client's view of their project: plain progress and their proposal.
+type ClientAgreement = { id: string; reference: string; status: string; completed_at: string | null } | null;
+type ClientInvoice = { id: string; reference: string; label: string; amount_kobo: number; status: string; due_label: string | null; paid_at: string | null };
+
 async function ClientProject({
   project,
   org,
   proposal,
+  agreement,
+  invoices,
 }: {
   project: { id: string; title: string; stage: number };
   org: string;
   proposal: Proposal | null;
+  agreement: ClientAgreement;
+  invoices: ClientInvoice[];
 }) {
+  const toPay = invoices.find((i) => i.status === "sent");
   if (proposal && proposal.status === "sent") {
     const supabase = await createClient();
     await supabase.rpc("record_proposal_view", { p_proposal: proposal.id });
@@ -194,6 +249,48 @@ async function ClientProject({
       </Link>
       <PageHeader title={project.title} subtitle={`${org} · Stage ${project.stage + 1} of 8: ${STAGES[project.stage]}`} actions={<span />} />
       <Stepper stage={project.stage} />
+
+      {agreement?.status === "sent" && (
+        <Link href={`/agreements/${agreement.id}`} className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-blue px-5 py-4 font-semibold text-white">
+          <span>Your service agreement is ready to sign</span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+      {toPay && (
+        <Link href={`/invoices/${toPay.id}`} className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-blue px-5 py-4 font-semibold text-white">
+          <span>
+            Pay {toPay.label.toLowerCase().includes("deposit") ? "your deposit" : "invoice"} · {nairaFull(toPay.amount_kobo)}
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+      )}
+      {agreement?.status === "signed" && (
+        <Card className="mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold">Service agreement · {agreement.reference}</div>
+              <div className="text-sm text-muted">Signed by both parties</div>
+            </div>
+            <Link href={`/agreements/${agreement.id}`} className="inline-flex h-10 items-center rounded-xl border border-line-2 bg-white px-4 text-sm font-semibold">
+              View and download
+            </Link>
+          </div>
+          {invoices.length > 0 && (
+            <ul className="mt-4 flex flex-col divide-y divide-line border-t border-line pt-2 text-[15px]">
+              {invoices.map((i) => (
+                <li key={i.id}>
+                  <Link href={`/invoices/${i.id}`} className="flex justify-between gap-3 py-2 hover:underline">
+                    <span>{i.label}</span>
+                    <span className="font-semibold">
+                      {nairaFull(i.amount_kobo)} · {i.status === "paid" ? "Paid" : "To pay"}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       {proposal ? (
         <Card className="mt-4">
@@ -233,7 +330,7 @@ async function ClientProject({
             <ProposalResponse proposalId={proposal.id} />
           ) : proposal.status === "accepted" ? (
             <p className="mt-5 rounded-xl bg-green-tint px-4 py-3 text-sm font-medium text-green">
-              You accepted this proposal. Your service agreement to sign comes next.
+              {agreement ? "You accepted this proposal." : "You accepted this proposal. Your service agreement to sign comes next."}
             </p>
           ) : proposal.status === "declined" ? (
             <p className="mt-5 rounded-xl bg-cream px-4 py-3 text-sm text-body">

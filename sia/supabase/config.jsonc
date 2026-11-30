@@ -470,6 +470,14 @@
   "functions": {
     "submit-enquiry": {
       "verify_jwt": false
+    },
+    // Called by the signed-in client; checks their session itself.
+    "create-payment": {
+      "verify_jwt": false
+    },
+    // Called by Paystack; checks Paystack's signature instead of a login.
+    "paystack-webhook": {
+      "verify_jwt": false
     }
   },
 

@@ -27,17 +27,17 @@ export const ROLE_LABEL: Record<AppRole, string> = {
 export const getPerson = cache(async (): Promise<Person> => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/sign-in");
+  if (!auth.user) redirect("/auth/signout");
   const { data } = await supabase
     .from("people")
     .select("id, full_name, email, role, title, organisation_id")
     .eq("user_id", auth.user.id)
     .eq("active", true)
     .maybeSingle();
-  if (!data) {
-    await supabase.auth.signOut();
-    redirect("/sign-in");
-  }
+  // A valid session with no active person (deactivated or removed): end it
+  // in a route that can clear the cookie, or sign-in and the app would keep
+  // sending the browser to each other.
+  if (!data) redirect("/auth/signout");
   return data as Person;
 });
 
