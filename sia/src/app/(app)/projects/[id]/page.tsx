@@ -12,7 +12,8 @@ import { ProposalSummary, Row } from "@/components/ProposalSummary";
 import { NewProposal } from "./NewProposal";
 import { ProposalResponse } from "./ProposalResponse";
 import { PrepareAgreement } from "./PrepareAgreement";
-import { Costs, Deliverables, Shoots, StatusTag, Tasks, TeamEditor, type Cost, type Deliverable, type Shoot, type Task } from "./Production";
+import { Costs, Deliverables, Shoots, StatusTag, Tasks, TeamEditor, type Cost, type Deliverable, type JobSummary, type Shoot, type Task } from "./Production";
+import { ClientReview } from "../../jobs/JobActions";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -73,7 +74,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     proposal: latest ? { id: latest.id, status: latest.status, view_count: latest.view_count } : null,
   };
   const step = nextStep(board);
-  const [{ data: templates }, { data: tasks }, { data: costs }, { data: people }] = await Promise.all([
+  const [{ data: templates }, { data: tasks }, { data: costs }, { data: people }, { data: jobs }] = await Promise.all([
     isLead ? supabase.from("templates").select("id, name").eq("active", true).order("name") : Promise.resolve({ data: [] }),
     production
       ? supabase.from("tasks").select("id, title, assignee_id, due_on, done_at, shoot_id").eq("project_id", id).order("position").order("created_at")
@@ -82,7 +83,13 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       ? supabase.from("costs").select("id, label, category, amount_kobo, spent_on, people!costs_logged_by_fkey(full_name)").eq("project_id", id).order("spent_on", { ascending: false })
       : Promise.resolve({ data: [] }),
     isLead ? supabase.rpc("assignable_people", { p_project: id }) : Promise.resolve({ data: [] }),
+    production
+      ? supabase.from("edit_jobs").select("id, deliverable_id, status, people:editor_id(full_name)").eq("project_id", id)
+      : Promise.resolve({ data: [] }),
   ]);
+  const jobRows: JobSummary[] = ((jobs ?? []) as unknown as { id: string; deliverable_id: string; status: string; people: { full_name: string } | null }[]).map(
+    ({ people: ed, ...j }) => ({ ...j, editor_name: ed?.full_name ?? null }),
+  );
   const costRows: Cost[] = ((costs ?? []) as unknown as (Omit<Cost, "logged_by_name"> & { people: { full_name: string } | null })[]).map(
     ({ people: who, ...c }) => ({ ...c, logged_by_name: who?.full_name ?? null }),
   );
@@ -119,7 +126,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
             </div>
             <div className="flex flex-col gap-4">
               <Card title="Deliverables">
-                <Deliverables projectId={project.id} items={(deliverables ?? []) as Deliverable[]} canPlan={isLead} />
+                <Deliverables projectId={project.id} items={(deliverables ?? []) as Deliverable[]} canPlan={isLead} jobs={jobRows} team={team} />
               </Card>
               {isLead && (
                 <Card title="Costs">
@@ -300,6 +307,16 @@ async function ClientProject({
   shoots: Shoot[];
 }) {
   const toPay = invoices.find((i) => i.status === "sent");
+  // Cuts sent to this client (the access rules only return those).
+  const supabaseClient = await createClient();
+  const { data: cutRows } = await supabaseClient
+    .from("versions")
+    .select("id, number, review_url, status, client_note, sent_at, deliverables(title)")
+    .eq("project_id", project.id)
+    .order("sent_at", { ascending: false });
+  const cuts = (cutRows ?? []) as unknown as { id: string; number: number; review_url: string; status: string; client_note: string | null; sent_at: string; deliverables: { title: string } | null }[];
+  const toReview = cuts.filter((c) => c.status === "sent_to_client");
+  const pastCuts = cuts.filter((c) => c.status !== "sent_to_client" && c.status !== "superseded");
   if (proposal && proposal.status === "sent") {
     const supabase = await createClient();
     await supabase.rpc("record_proposal_view", { p_proposal: proposal.id });
@@ -313,6 +330,27 @@ async function ClientProject({
       </Link>
       <PageHeader title={project.title} subtitle={`${org} · Stage ${project.stage + 1} of 8: ${STAGES[project.stage]}`} actions={<span />} />
       <Stepper stage={project.stage} />
+
+      {toReview.map((c) => (
+        <Card key={c.id} className="mt-4 border-2 border-blue">
+          <p className="text-xs font-bold tracking-[0.12em] text-blue">READY FOR YOUR REVIEW</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
+            {c.deliverables?.title} · version {c.number}
+          </h2>
+          <a
+            href={c.review_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex h-12 items-center justify-center rounded-xl border-2 border-ink bg-white font-semibold"
+          >
+            ▶ Watch it ↗
+          </a>
+          <p className="mt-3 text-sm text-muted">Then approve it, or tell us what to change. Either takes one tap.</p>
+          <div className="mt-3">
+            <ClientReview projectId={project.id} versionId={c.id} />
+          </div>
+        </Card>
+      ))}
 
       {agreement?.status === "sent" && (
         <Link href={`/agreements/${agreement.id}`} className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-blue px-5 py-4 font-semibold text-white">
@@ -353,6 +391,26 @@ async function ClientProject({
               ))}
             </ul>
           )}
+        </Card>
+      )}
+
+      {pastCuts.length > 0 && (
+        <Card title="Your reviews" className="mt-4">
+          <ul className="flex flex-col divide-y divide-line text-[15px]">
+            {pastCuts.map((c) => (
+              <li key={c.id} className="py-2.5">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <a href={c.review_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    {c.deliverables?.title} v{c.number} ↗
+                  </a>
+                  <span className={c.status === "approved" ? "font-semibold text-green" : "text-muted"}>
+                    {c.status === "approved" ? "Approved" : "Changes requested"}
+                  </span>
+                </div>
+                {c.client_note && <p className="mt-0.5 text-sm text-muted">You wrote: “{c.client_note}”</p>}
+              </li>
+            ))}
+          </ul>
         </Card>
       )}
 

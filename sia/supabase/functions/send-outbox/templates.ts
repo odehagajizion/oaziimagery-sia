@@ -174,6 +174,55 @@ export async function render(db: SupabaseClient, m: Outbox): Promise<Email | nul
         button: { label: "Open the project", path: projectPath },
       };
     }
+    case "edit_brief": {
+      const j = await one<{ brief: string; due_on: string | null; deliverables: { title: string } | null }>(
+        db, "edit_jobs", "brief, due_on, deliverables(title)", p.job_id);
+      if (!j) return null;
+      return {
+        subject: `New edit: ${j.deliverables?.title ?? "deliverable"} for ${title}`,
+        heading: `You're editing ${j.deliverables?.title ?? "a deliverable"}`,
+        lines: [`${title}${j.due_on ? `, first cut due ${new Date(j.due_on).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : ""}.`,
+          "The brief and footage link are on the job page. Send your review link there when the cut is ready."],
+        button: { label: "Open the job", path: `/jobs/${str(p.job_id)}` },
+      };
+    }
+    case "version_submitted":
+    case "review_ready":
+    case "version_changes":
+    case "version_approved": {
+      const v = await one<{ number: number; edit_jobs: { deliverables: { title: string } | null } | null }>(
+        db, "versions", "number, edit_jobs(deliverables(title))", p.version_id);
+      if (!v) return null;
+      const what = `${v.edit_jobs?.deliverables?.title ?? "Cut"} v${v.number}`;
+      const fromClient = p.from === "client";
+      if (m.template === "version_submitted")
+        return {
+          subject: `${what} is ready to review`,
+          heading: `${what} is ready for you`,
+          lines: [`${title}: watch it, then send it to the client or back to the editor with notes.`],
+          button: { label: "Review the cut", path: `/jobs/${str(p.job_id)}` },
+        };
+      if (m.template === "review_ready")
+        return {
+          subject: `Ready for your review: ${what}`,
+          heading: `${what} is ready for your review`,
+          lines: [`${title}. Watch it, then approve it or tell us what to change, in one tap.`],
+          button: { label: "Review now", path: projectPath },
+        };
+      if (m.template === "version_changes")
+        return {
+          subject: `Changes requested: ${what}`,
+          heading: fromClient ? `The client asked for changes to ${what}` : `Notes on ${what}`,
+          lines: [`${title}. The notes are on the job page.`],
+          button: { label: "Read the notes", path: `/jobs/${str(p.job_id)}` },
+        };
+      return {
+        subject: `Approved: ${what}`,
+        heading: `The client approved ${what}`,
+        lines: [`${title}. Well done.`],
+        button: { label: "Open the job", path: `/jobs/${str(p.job_id)}` },
+      };
+    }
     case "test_email":
       return {
         subject: "SIA email test",

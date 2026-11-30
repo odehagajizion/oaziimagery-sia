@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import {
   addCost, addDeliverable, addMember, addShoot, addTask, deleteCost, deleteDeliverable, deleteTask,
   removeMember, setDeliverableStatus, setShootStatus, setTaskDone, type Result,
 } from "./production-actions";
+import { briefEditor } from "../../jobs/actions";
+import { JOB_LABEL } from "../../jobs/status";
 
 // The production workspace on a project page. Leads and admins plan; anyone
 // on the crew ticks tasks, which works one-handed on a phone on set.
@@ -83,8 +86,13 @@ function Label({ text, children }: { text: string; children: ReactNode }) {
 }
 
 // ------------------------------------------------------------ deliverables
-export function Deliverables({ projectId, items, canPlan }: { projectId: string; items: Deliverable[]; canPlan: boolean }) {
+export type JobSummary = { id: string; deliverable_id: string; status: string; editor_name: string | null };
+
+export function Deliverables({ projectId, items, canPlan, jobs = [], team = [] }: {
+  projectId: string; items: Deliverable[]; canPlan: boolean; jobs?: JobSummary[]; team?: Member[];
+}) {
   const { pending, go, message } = useAction();
+  const [briefing, setBriefing] = useState<string | null>(null);
   return (
     <div>
       {items.length ? (
@@ -94,6 +102,23 @@ export function Deliverables({ projectId, items, canPlan }: { projectId: string;
               <div className="min-w-0">
                 <div className="font-semibold">{d.title}</div>
                 <div className="text-sm text-muted">{[d.format, d.due_on && `due ${day(d.due_on)}`].filter(Boolean).join(" · ") || " "}</div>
+                {(() => {
+                  const job = jobs.find((j) => j.deliverable_id === d.id);
+                  if (job)
+                    return (
+                      <Link href={`/jobs/${job.id}`} className="text-sm font-semibold text-blue hover:underline">
+                        Edit: {JOB_LABEL[job.status] ?? job.status}{job.editor_name ? ` · ${job.editor_name}` : ""} →
+                      </Link>
+                    );
+                  if (canPlan && d.status !== "delivered")
+                    return (
+                      <button type="button" onClick={() => setBriefing(briefing === d.id ? null : d.id)} className={quiet}>
+                        Brief an editor
+                      </button>
+                    );
+                  return null;
+                })()}
+                {briefing === d.id && <BriefForm projectId={projectId} deliverableId={d.id} team={team} onDone={() => setBriefing(null)} />}
               </div>
               {canPlan ? (
                 <div className="flex items-center gap-2">
@@ -128,6 +153,29 @@ export function Deliverables({ projectId, items, canPlan }: { projectId: string;
         </AddForm>
       )}
     </div>
+  );
+}
+
+function BriefForm({ projectId, deliverableId, team, onDone }: { projectId: string; deliverableId: string; team: Member[]; onDone: () => void }) {
+  const { pending, go, message } = useAction();
+  const editors = [...team].sort((a, b) => (a.role === "editor" ? -1 : 0) - (b.role === "editor" ? -1 : 0));
+  if (!editors.length) return <p className="mt-2 text-sm text-muted">Add an editor to the team first.</p>;
+  return (
+    <form action={(fd) => go(() => briefEditor(projectId, deliverableId, fd), onDone)} className="mt-3 flex flex-col gap-3 rounded-xl bg-paper p-4">
+      <Label text="Editor">
+        <select name="editor_id" required className={field} defaultValue={editors[0]?.id}>
+          {editors.map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.role === "editor" ? " (partner editor)" : ""}</option>)}
+        </select>
+      </Label>
+      <Label text="Brief"><textarea name="brief" required rows={4} placeholder="Length, tone, story, must-have shots, music, captions" className={`${field} h-auto py-2`} /></Label>
+      <Label text="Footage link"><input name="footage_url" type="url" placeholder="https://drive.google.com/…" className={field} /></Label>
+      <Label text="First cut due"><input name="due_on" type="date" className={field} /></Label>
+      <div className="flex items-center gap-3">
+        <button disabled={pending} className={primary}>{pending ? "Sending…" : "Brief and notify"}</button>
+        <button type="button" onClick={onDone} className="text-sm text-muted">Cancel</button>
+      </div>
+      {message}
+    </form>
   );
 }
 

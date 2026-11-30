@@ -19,17 +19,18 @@ function navFor(role: AppRole, newEnquiries: number): NavItem[] {
     automations: { href: "/automations", label: "Automations", icon: "automations" },
     templates: { href: "/templates", label: "Templates", icon: "templates" },
     team: { href: "/team", label: "Team", icon: "team" },
-    jobs: { href: "/", label: "My editing jobs", icon: "jobs" },
+    jobs: { href: "/jobs", label: "My editing jobs", icon: "jobs" },
+    editing: { href: "/jobs", label: "Editing", icon: "jobs" },
     space: { href: "/", label: "My projects", icon: "overview" },
   };
   const pick = (...keys: string[]) => keys.map((k) => all[k]!);
   switch (role) {
     case "admin":
-      return pick("overview", "enquiries", "pipeline", "schedule", "finance", "contracts", "messages", "portal", "reports", "automations", "templates", "team");
+      return pick("overview", "enquiries", "pipeline", "schedule", "editing", "finance", "contracts", "messages", "portal", "reports", "automations", "templates", "team");
     case "team_lead":
-      return pick("overview", "pipeline", "schedule", "contracts", "messages", "team");
+      return pick("overview", "pipeline", "schedule", "editing", "contracts", "messages", "team");
     case "member":
-      return pick("overview", "pipeline", "schedule", "messages", "team");
+      return pick("overview", "pipeline", "schedule", "editing", "messages", "team");
     case "editor":
       return pick("jobs");
     case "client":

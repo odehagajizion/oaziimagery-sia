@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPerson, initials, type Person } from "@/lib/session";
@@ -9,6 +10,8 @@ export const metadata: Metadata = { title: "Overview" };
 
 export default async function OverviewPage() {
   const person = await getPerson();
+  // Editors work from their jobs list (UI/UX journey step 8).
+  if (person.role === "editor") redirect("/jobs");
   return person.role === "admin" ? <AdminOverview person={person} /> : <MyProjects person={person} />;
 }
 
