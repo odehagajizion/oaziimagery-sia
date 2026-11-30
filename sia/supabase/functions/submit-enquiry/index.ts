@@ -41,7 +41,10 @@ async function turnstileOk(token: string, ip: string | null) {
   // development, or to pause Turnstile on the website). A token that is
   // sent is always checked.
   const allowNone = Deno.env.get("ALLOW_NO_TURNSTILE") === "true";
-  if (!token) return allowNone;
+  if (!token) {
+    console.log(`turnstile: no token (${allowNone ? "accepted" : "refused"})`);
+    return allowNone;
+  }
   if (!secret) return allowNone;
   const form = new FormData();
   form.append("secret", secret);
@@ -49,6 +52,7 @@ async function turnstileOk(token: string, ip: string | null) {
   if (ip) form.append("remoteip", ip);
   const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
   const data = await r.json().catch(() => ({}));
+  console.log(`turnstile: ${data.success === true ? "verified" : `failed ${JSON.stringify(data["error-codes"] ?? [])}`}`);
   return data.success === true;
 }
 
