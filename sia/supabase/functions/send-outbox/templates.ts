@@ -174,6 +174,13 @@ export async function render(db: SupabaseClient, m: Outbox): Promise<Email | nul
         button: { label: "Open the project", path: projectPath },
       };
     }
+    case "test_email":
+      return {
+        subject: "SIA email test",
+        heading: "Emails from SIA are working",
+        lines: ["This is a test message. If it reached your inbox (not spam), clients will get their proposals, agreements and invoices the same way."],
+        button: { label: "Open SIA", path: "/" },
+      };
     default:
       return null;
   }
