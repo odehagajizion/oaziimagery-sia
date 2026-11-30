@@ -90,11 +90,11 @@ export function Shell({ nav, person, signOut, children }: Props) {
   );
 
   return (
-    <div className="min-h-screen lg:pl-[248px]">
-      <aside className="fixed inset-y-0 left-0 hidden w-[248px] lg:block">{sidebar}</aside>
+    <div className="min-h-screen lg:pl-[248px] print:pl-0">
+      <aside className="fixed inset-y-0 left-0 hidden w-[248px] lg:block print:hidden">{sidebar}</aside>
 
       {/* Phone and tablet: top bar with a slide-out menu. */}
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-ink px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between bg-ink px-4 py-3 lg:hidden print:hidden">
         <Brand />
         <button
           onClick={() => setOpen(true)}

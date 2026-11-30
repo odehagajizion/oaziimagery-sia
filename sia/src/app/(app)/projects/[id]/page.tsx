@@ -14,6 +14,7 @@ import { ProposalResponse } from "./ProposalResponse";
 import { PrepareAgreement } from "./PrepareAgreement";
 import { Costs, Deliverables, Shoots, StatusTag, Tasks, TeamEditor, type Cost, type Deliverable, type JobSummary, type Shoot, type Task } from "./Production";
 import { ClientReview } from "../../jobs/JobActions";
+import { CheckinForm, RateWork } from "./Aftercare";
 
 export const metadata: Metadata = { title: "Project" };
 
@@ -37,7 +38,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
     supabase.from("stage_events").select("from_stage, to_stage, note, created_at").eq("project_id", id).order("created_at", { ascending: false }),
     supabase.from("contracts").select("id, reference, status, sent_at, completed_at").eq("project_id", id).neq("status", "void").order("created_at", { ascending: false }),
     supabase.from("invoices").select("id, reference, label, amount_kobo, status, due_label, paid_at").eq("project_id", id).neq("status", "void").order("created_at"),
-    supabase.from("deliverables").select("id, title, format, due_on, status").eq("project_id", id).order("position").order("created_at"),
+    supabase.from("deliverables").select("id, title, format, due_on, status, final_url").eq("project_id", id).order("position").order("created_at"),
     supabase.from("shoots").select("id, title, starts_at, location, notes, status").eq("project_id", id).order("starts_at"),
   ]);
   const production = project.stage >= 3;
@@ -103,7 +104,16 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       <PageHeader
         title={project.title}
         subtitle={`${org}${lead ? ` · Lead: ${lead.full_name}` : ""}`}
-        actions={<span className="rounded-full bg-blue-tint px-3 py-1.5 text-sm font-semibold text-blue">{STAGES[project.stage]}</span>}
+        actions={
+          <span className="flex flex-wrap items-center gap-2">
+            {project.stage >= 6 && person.role !== "editor" && (
+              <Link href={`/projects/${project.id}/impact`} className="rounded-full border border-line-2 bg-white px-3 py-1.5 text-sm font-semibold hover:border-ink">
+                Impact report
+              </Link>
+            )}
+            <span className="rounded-full bg-blue-tint px-3 py-1.5 text-sm font-semibold text-blue">{STAGES[project.stage]}</span>
+          </span>
+        }
       />
 
       <Stepper stage={project.stage} />
@@ -322,6 +332,14 @@ async function ClientProject({
     await supabase.rpc("record_proposal_view", { p_proposal: proposal.id });
   }
   const deposit = proposal?.fee_kobo != null ? Math.round((proposal.fee_kobo * proposal.deposit_percent) / 100) : null;
+  const delivered = project.stage >= 6;
+  const [{ data: feedback }, { data: openCheckins }] = delivered
+    ? await Promise.all([
+        supabaseClient.from("project_feedback").select("rating, comment, testimonial_ok").eq("project_id", project.id).maybeSingle(),
+        supabaseClient.from("impact_checkins").select("id, day").eq("project_id", project.id).eq("status", "sent").order("day"),
+      ])
+    : [{ data: null }, { data: [] }];
+  const files = deliverables.filter((d) => d.final_url);
 
   return (
     <>
@@ -330,6 +348,47 @@ async function ClientProject({
       </Link>
       <PageHeader title={project.title} subtitle={`${org} · Stage ${project.stage + 1} of 8: ${STAGES[project.stage]}`} actions={<span />} />
       <Stepper stage={project.stage} />
+
+      {(openCheckins ?? []).map((ci) => (
+        <Card key={ci.id} className="mt-4 border-2 border-blue">
+          <p className="text-xs font-bold tracking-[0.12em] text-blue">DAY {ci.day} CHECK-IN</p>
+          <h2 className="mb-1 mt-1 text-2xl font-bold tracking-tight">How is {project.title} doing?</h2>
+          <p className="mb-4 text-sm text-muted">Share what you know. Rough numbers are fine. This builds your impact report.</p>
+          <CheckinForm projectId={project.id} checkinId={ci.id} day={ci.day} />
+        </Card>
+      ))}
+
+      {files.length > 0 && (
+        <Card title="Your files" className="mt-4">
+          <ul className="flex flex-col gap-2">
+            {files.map((d) => (
+              <li key={d.id}>
+                <a href={d.final_url!} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-line-2 px-4 py-3 hover:border-ink">
+                  <span>
+                    <span className="block font-semibold">{d.title}</span>
+                    {d.format && <span className="block text-sm text-muted">{d.format}</span>}
+                  </span>
+                  <span className="font-semibold text-blue">Download ↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {delivered && (
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <Card title={feedback ? "Your rating" : "Rate our work"}>
+            <RateWork projectId={project.id} current={feedback ?? null} />
+          </Card>
+          <Card title="Impact report">
+            <p className="text-[15px] text-body">Your deliverables, your rating and the results you share at day 30, 60 and 90, in one page you can print or share.</p>
+            <Link href={`/projects/${project.id}/impact`} className="mt-4 inline-flex h-11 items-center rounded-xl border border-line-2 bg-white px-4 text-sm font-semibold hover:border-ink">
+              Open the impact report
+            </Link>
+          </Card>
+        </div>
+      )}
 
       {toReview.map((c) => (
         <Card key={c.id} className="mt-4 border-2 border-blue">

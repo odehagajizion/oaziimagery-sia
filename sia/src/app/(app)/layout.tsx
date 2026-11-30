@@ -15,7 +15,7 @@ function navFor(role: AppRole, newEnquiries: number): NavItem[] {
     contracts: { href: "/contracts", label: "Contracts", icon: "contracts" },
     messages: { href: "/messages", label: "Messages", icon: "messages", soon: true },
     portal: { href: "/portal", label: "Client portal", icon: "portal", soon: true },
-    reports: { href: "/reports", label: "Reports", icon: "reports", soon: true },
+    reports: { href: "/reports", label: "Reports", icon: "reports" },
     automations: { href: "/automations", label: "Automations", icon: "automations" },
     templates: { href: "/templates", label: "Templates", icon: "templates" },
     team: { href: "/team", label: "Team", icon: "team" },

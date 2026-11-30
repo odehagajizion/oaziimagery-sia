@@ -223,6 +223,36 @@ export async function render(db: SupabaseClient, m: Outbox): Promise<Email | nul
         button: { label: "Open the job", path: `/jobs/${str(p.job_id)}` },
       };
     }
+    case "files_ready":
+      return {
+        subject: `Your files are ready: ${title}`,
+        heading: "Your final files are ready",
+        lines: [`Everything for ${title} is delivered. Download your files from your project page.`,
+          "When you have a moment, tell us how we did. It takes one minute."],
+        button: { label: "Download your files", path: projectPath },
+      };
+    case "feedback_received":
+      return {
+        subject: `${"★".repeat(Number(p.rating) || 0)} rating for ${title}`,
+        heading: `The client rated ${title} ${Number(p.rating)} out of 5`,
+        lines: ["Read their comment on the project's impact page."],
+        button: { label: "See the impact page", path: `${projectPath}/impact` },
+      };
+    case "impact_checkin":
+      return {
+        subject: `Day ${str(p.day)}: how is ${title} doing?`,
+        heading: `It's been ${str(p.day)} days. How is the film doing?`,
+        lines: [`Tell us how many people ${title} has reached, any views you know of, and what has changed since. Two minutes is plenty.`,
+          "We use this for your impact report, and it helps us make the next one better."],
+        button: { label: "Share the results", path: projectPath },
+      };
+    case "impact_answered":
+      return {
+        subject: `Impact update (day ${str(p.day)}): ${title}`,
+        heading: `The client shared their day ${str(p.day)} results`,
+        lines: [`${title}.`],
+        button: { label: "See the impact report", path: `${projectPath}/impact` },
+      };
     case "test_email":
       return {
         subject: "SIA email test",

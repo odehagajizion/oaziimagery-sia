@@ -8,11 +8,12 @@ import {
 } from "./production-actions";
 import { briefEditor } from "../../jobs/actions";
 import { JOB_LABEL } from "../../jobs/status";
+import { DeliverButton } from "./Aftercare";
 
 // The production workspace on a project page. Leads and admins plan; anyone
 // on the crew ticks tasks, which works one-handed on a phone on set.
 
-export type Deliverable = { id: string; title: string; format: string | null; due_on: string | null; status: string };
+export type Deliverable = { id: string; title: string; format: string | null; due_on: string | null; status: string; final_url?: string | null };
 export type Shoot = { id: string; title: string; starts_at: string; location: string | null; notes: string | null; status: string };
 export type Task = { id: string; title: string; assignee_id: string | null; due_on: string | null; done_at: string | null; shoot_id: string | null };
 export type Cost = { id: string; label: string; category: string; amount_kobo: number; spent_on: string; logged_by_name: string | null };
@@ -119,6 +120,13 @@ export function Deliverables({ projectId, items, canPlan, jobs = [], team = [] }
                   return null;
                 })()}
                 {briefing === d.id && <BriefForm projectId={projectId} deliverableId={d.id} team={team} onDone={() => setBriefing(null)} />}
+                {d.final_url ? (
+                  <a href={d.final_url} target="_blank" rel="noopener noreferrer" className="block text-sm font-semibold text-green hover:underline">
+                    Final files ↗
+                  </a>
+                ) : (
+                  canPlan && <div><DeliverButton projectId={projectId} deliverableId={d.id} approved={d.status === "approved"} /></div>
+                )}
               </div>
               {canPlan ? (
                 <div className="flex items-center gap-2">
