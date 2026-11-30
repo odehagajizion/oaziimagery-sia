@@ -1,13 +1,16 @@
 // Contact · OAZI IMAGERY
 
-// Enquiries go straight into SIA (app.oaziimagery.org) through its
-// submit-enquiry function, which checks for spam, stores the enquiry and
-// emails the booking confirmation and the admin alert. Local previews post
-// to the local SIA stack instead.
+// Enquiries go into SIA through app.oaziimagery.org, which passes them to
+// SIA's submit-enquiry function (spam checks, storing the enquiry, and the
+// confirmation and admin emails). Going through our own domain matters:
+// some networks can't reach Supabase's address directly. Local previews post
+// to the local SIA app instead.
 const LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const ENQUIRY_ENDPOINT = LOCAL
-  ? 'http://127.0.0.1:55321/functions/v1/submit-enquiry'
-  : 'https://yegopxtbwrgqdfjuuiog.supabase.co/functions/v1/submit-enquiry';
+  ? 'http://localhost:3000/api/public/enquiry'
+  : 'https://app.oaziimagery.org/api/public/enquiry';
+// If no answer comes back in this time, show an error instead of waiting.
+const SEND_TIMEOUT_MS = 25000;
 const FAILED = "Sorry, your message didn't send. Please try again, or email info@oaziimagery.org.";
 
 // Cloudflare Turnstile: an invisible "not a robot" check run when the visitor
@@ -85,7 +88,9 @@ class Component extends DCLogic {
       turnstileToken()
         .then((token) => {
           if (token) fields.set('cf-turnstile-response', token);
-          return fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields.toString() });
+          const stop = new AbortController();
+          setTimeout(() => stop.abort(), SEND_TIMEOUT_MS);
+          return fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields.toString(), signal: stop.signal });
         })
         .then((r) => r.json().catch(() => ({})).then((data) => {
           if (r.ok && data.ok) return this.setState({ sent: true, sending: false });

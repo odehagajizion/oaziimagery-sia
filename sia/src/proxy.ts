@@ -43,6 +43,7 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// Public endpoints (api/public/*) skip the session check entirely.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
+  matcher: ["/((?!api/public/|_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };
