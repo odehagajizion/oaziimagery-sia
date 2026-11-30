@@ -11,7 +11,7 @@ export const SITE = {
 // `component` is the file in src/components; `interactive` pages ship the
 // renderer to the browser so their tabs, toggles and forms work.
 export const PAGES = [
-  { component: 'Website', path: '/', interactive: false,
+  { component: 'Website', path: '/', interactive: true,
     title: 'OAZI IMAGERY · Your story. Our strategy. Shared impact.',
     description: 'OAZI IMAGERY helps organisations across Nigeria and beyond communicate their value, document their impact and influence the audiences that matter.' },
   { component: 'About', path: '/about/', interactive: true,

@@ -100,6 +100,13 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(PUBLIC, OUT, { recursive: true });
 fs.mkdirSync(path.join(OUT, 'js', 'c'), { recursive: true });
 fs.copyFileSync(path.join(SRC, 'render.js'), path.join(OUT, 'js', 'render.js'));
+// Shared modules imported by component logic (a .js in components/ with no
+// matching .html), served next to the components that import them.
+for (const f of fs.readdirSync(COMP_DIR)) {
+  if (f.endsWith('.js') && !fs.existsSync(path.join(COMP_DIR, f.replace(/\.js$/, '.html')))) {
+    fs.copyFileSync(path.join(COMP_DIR, f), path.join(OUT, 'js', 'c', f));
+  }
+}
 
 for (const page of PAGES) {
   const { document } = parseHTML('<!DOCTYPE html><html><head></head><body><div id="app"></div></body></html>');

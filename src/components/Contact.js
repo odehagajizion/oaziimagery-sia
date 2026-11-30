@@ -1,70 +1,7 @@
 // Contact · OAZI IMAGERY
 
-// Enquiries go into SIA through app.oaziimagery.org, which passes them to
-// SIA's submit-enquiry function (spam checks, storing the enquiry, and the
-// confirmation and admin emails). Going through our own domain matters:
-// some networks can't reach Supabase's address directly. Local previews post
-// to the local SIA app instead.
-const LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const ENQUIRY_ENDPOINT = LOCAL
-  ? 'http://localhost:3000/api/public/enquiry'
-  : 'https://app.oaziimagery.org/api/public/enquiry';
-// If no answer comes back in this time, show an error instead of waiting.
-const SEND_TIMEOUT_MS = 25000;
-const FAILED = "Sorry, your message didn't send. Please try again, or email info@oaziimagery.org.";
-
-// Cloudflare Turnstile: an invisible "not a robot" check run when the visitor
-// presses Send. It shows a checkbox only when Cloudflare isn't sure. The
-// widget lives outside the page's re-rendered area, so picking a day or time
-// doesn't reset it. Local previews use Cloudflare's always-pass test key.
-// Leave TURNSTILE_SITE_KEY empty to send without the check.
-// Paused on the live site: Send stopped working for visitors with the real
-// key (30 Nov 2026). Site key to restore once fixed: 0x4AAAAAAGZ6amKVgy6V4KYx
-const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '';
-// Never let the check hold up Send for long. If it fails or stalls, the form
-// is sent without a token and SIA decides whether to accept it.
-const TURNSTILE_WAIT_MS = 12000;
-let turnstile = null; // { id, pending }
-
-function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.async = true;
-    s.onload = () => resolve(window.turnstile);
-    s.onerror = () => reject(new Error('turnstile'));
-    document.head.appendChild(s);
-  });
-}
-
-function turnstileToken() {
-  if (!TURNSTILE_SITE_KEY) return Promise.resolve('');
-  const timeout = new Promise((resolve) => setTimeout(() => resolve(''), TURNSTILE_WAIT_MS));
-  return Promise.race([askTurnstile(), timeout]).catch(() => '');
-}
-
-function askTurnstile() {
-  return loadTurnstile().then((ts) => new Promise((resolve, reject) => {
-    if (!turnstile) {
-      const box = document.createElement('div');
-      box.id = 'turnstile-box';
-      box.setAttribute('style', 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50');
-      document.body.appendChild(box);
-      turnstile = { id: null, pending: null };
-      turnstile.id = ts.render(box, {
-        sitekey: TURNSTILE_SITE_KEY,
-        execution: 'execute',
-        appearance: 'interaction-only',
-        callback: (token) => { const p = turnstile.pending; turnstile.pending = null; if (p) p.resolve(token); },
-        'error-callback': () => { const p = turnstile.pending; turnstile.pending = null; if (p) p.reject(new Error('turnstile')); },
-      });
-    }
-    turnstile.pending = { resolve, reject };
-    ts.reset(turnstile.id);
-    ts.execute(turnstile.id);
-  }));
-}
+// Sending, checking and spam protection are shared with the home page form.
+import { submitHandler } from './enquiry.js';
 
 export default (DCLogic) =>
 class Component extends DCLogic {
@@ -80,40 +17,7 @@ class Component extends DCLogic {
     const pad = (n) => String(n).padStart(2, '0');
     const pill = (on) => ({ bg: on ? '#2B2D2F' : '#FFFFFF', fg: on ? '#F4EFE9' : '#2B2D2F', border: on ? '#2B2D2F' : '#CFC5B8', checked: on ? 'true' : 'false' });
 
-    const send = (e) => {
-      e.preventDefault();
-      if (s.sending) return;
-      const fields = new URLSearchParams(new FormData(e.target));
-      // Check the form here rather than with the browser's own pop-ups, which
-      // are easy to miss on a phone (some phone browsers show nothing).
-      const missing = [];
-      if (!(fields.get('name') || '').trim()) missing.push('your name');
-      if (!(fields.get('organisation') || '').trim()) missing.push('your organisation');
-      const email = (fields.get('email') || '').trim();
-      if (!email) missing.push('your email address');
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) missing.push('a valid email address (like name@example.org)');
-      if (!(fields.get('message') || '').trim()) missing.push('a few words about your story');
-      if (missing.length) {
-        const last = missing.pop();
-        this.setState({ error: 'Please add ' + (missing.length ? missing.join(', ') + ' and ' : '') + last + '.' });
-        return;
-      }
-      fields.set('email', email);
-      this.setState({ sending: true, error: '' });
-      turnstileToken()
-        .then((token) => {
-          if (token) fields.set('cf-turnstile-response', token);
-          const stop = new AbortController();
-          setTimeout(() => stop.abort(), SEND_TIMEOUT_MS);
-          return fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields.toString(), signal: stop.signal });
-        })
-        .then((r) => r.json().catch(() => ({})).then((data) => {
-          if (r.ok && data.ok) return this.setState({ sent: true, sending: false });
-          // The server explains what to fix (a missing field, or a repeat).
-          this.setState({ sending: false, error: typeof data.error === 'string' ? data.error : FAILED });
-        }))
-        .catch(() => this.setState({ sending: false, error: FAILED }));
-    };
+    const send = submitHandler(this);
 
     return {
       days: days.map((d, i) => Object.assign({ dow: DOW[d.getDay()], day: String(d.getDate()), mon: MON[d.getMonth()], pick: () => this.setState({ dayIdx: i }) }, pill(i === s.dayIdx))),

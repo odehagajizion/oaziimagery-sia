@@ -329,18 +329,21 @@
 <div><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: #6B625A; margin-bottom: 8px">FOLLOW US</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><a href="https://www.youtube.com/@oaziimagery" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid #CFC5B8; color: #2B2D2F; text-decoration: none; font-size: 14px; font-weight: 600">YouTube ↗</a><a href="https://www.linkedin.com/company/oaziimagery-tech/" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid #CFC5B8; color: #2B2D2F; text-decoration: none; font-size: 14px; font-weight: 600">LinkedIn ↗</a><a href="https://www.instagram.com/oaziimagery/" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; border: 1.5px solid #CFC5B8; color: #2B2D2F; text-decoration: none; font-size: 14px; font-weight: 600">Instagram ↗</a></div></div>
 </div>
 </div>
-<form aria-label="Project enquiry" style="flex: 1 1 520px; min-width: 0; background: #FBF8F4; border: 1px solid #E5DED3; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<div style="flex: 1 1 520px; min-width: 0">
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+<form name="enquiry-home" method="POST" action="https://app.oaziimagery.org/api/public/enquiry" novalidate onSubmit="{{send}}" aria-label="Project enquiry" style="background: #FBF8F4; border: 1px solid #E5DED3; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+<p hidden><label>Leave this empty<input name="company_website" tabindex="-1" autocomplete="off"></label></p>
 <div style="display: flex; flex-wrap: wrap; gap: 18px">
-<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name *<input type="text" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
-<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Organisation *<input type="text" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Your name *<input type="text" name="name" required autocomplete="name" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Organisation *<input type="text" name="organisation" required autocomplete="organization" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 18px">
-<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Email address *<input type="email" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
-<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Phone number<input type="tel" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Email address *<input type="email" name="email" required autocomplete="email" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
+<label style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Phone number<input type="tel" name="phone" autocomplete="tel" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF"></label>
 </div>
 <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">How can we help?
-<select style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF">
-<option>Select a service area</option>
+<select name="services" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF">
+<option value="">Select a service area</option>
 <option>Communications strategy &amp; consultation</option>
 <option>Strategic communications advisory</option>
 <option>Creative production &amp; campaign delivery</option>
@@ -348,10 +351,21 @@
 <option>Training and capacity building</option>
 <option>Something else</option>
 </select></label>
-<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Tell us about your project *<textarea rows="5" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF; resize: vertical"></textarea></label>
-<button type="button" style="align-self: flex-start; font: inherit; background: #2B2D2F; color: #F4EFE9; border: none; padding: 16px 28px; border-radius: 999px; font-weight: 600; font-size: 16px; cursor: pointer">Start a conversation →</button>
-<div style="font-size: 13px; color: #6B625A">Thank you. We reply personally within 48 hours.</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Tell us about your project *<textarea name="message" required rows="5" style="font: inherit; font-weight: 400; padding: 13px 14px; border: 1px solid #CFC5B8; border-radius: 10px; background: #FFFFFF; resize: vertical"></textarea></label>
+<div style="font-size: 13px; line-height: 1.5; color: #6B625A">We use these details only to reply to your enquiry. <a href="Privacy.dc.html">Read our privacy notice</a>.</div>
+<sc-if value="{{error}}"><div role="alert" style="background: #FBEAE5; color: #7A2414; border: 1px solid #E9B9AC; border-radius: 10px; padding: 12px 14px; font-size: 15px">{{error}}</div></sc-if>
+<button type="submit" disabled="{{sending}}" style="align-self: flex-start; font: inherit; background: #2B2D2F; color: #F4EFE9; border: none; padding: 16px 28px; border-radius: 999px; font-weight: 600; font-size: 16px; cursor: pointer">{{submitLabel}}</button>
+<div style="font-size: 13px; color: #6B625A">We reply personally within 48 hours. Want to book a call too? <a href="Contact.dc.html">Pick a time on the contact page</a>.</div>
 </form>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div role="status" tabindex="-1" data-focus="true" style="outline: none; background: #2B2D2F; color: #F4EFE9; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: 28px; line-height: 1.15; font-weight: 600">Thank you. Your story is in good hands.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C0B6">We've received your message and will reply personally within 48 hours.</p>
+<div><button type="button" onClick="{{reset}}" style="font: inherit; cursor: pointer; padding: 13px 22px; border-radius: 999px; background: transparent; border: 1.5px solid #4A433D; color: #F4EFE9; font-weight: 600">Send another</button></div>
+</div>
+</sc-if>
+</div>
 </section>
 
 
