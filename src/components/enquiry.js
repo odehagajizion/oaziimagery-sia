@@ -18,7 +18,11 @@ export const FAILED = "Sorry, your message didn't send. Please try again, or ema
 // widget lives outside the page's re-rendered area, so state changes don't
 // reset it. Local previews use Cloudflare's always-pass test key.
 // Leave TURNSTILE_SITE_KEY empty to send without the check.
-const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAGZ6amKVgy6V4KYx';
+// Paused on the live site (30 Nov 2026): with this key Cloudflare never
+// returned a token for real visitors (SIA logged "no token" every time), so
+// each send waited 12 seconds for nothing. Likely the widget's set-up in
+// Cloudflare. Site key to restore once fixed: 0x4AAAAAAGZ6amKVgy6V4KYx
+const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '';
 // Never let the check hold up Send for long. If it fails or stalls, the form
 // is sent without a token and SIA decides whether to accept it.
 const TURNSTILE_WAIT_MS = 12000;
