@@ -1,9 +1,14 @@
 // Contact · OAZI IMAGERY
 
-// Where enquiries are sent. Netlify Forms stores them for now (the form is
-// detected from the pre-rendered HTML at deploy). When SIA's submit-enquiry
-// function is live, point this at it instead.
-const ENQUIRY_ENDPOINT = '/';
+// Enquiries go straight into SIA (app.oaziimagery.org) through its
+// submit-enquiry function, which checks for spam, stores the enquiry and
+// emails the booking confirmation and the admin alert. Local previews post
+// to the local SIA stack instead.
+const LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const ENQUIRY_ENDPOINT = LOCAL
+  ? 'http://127.0.0.1:55321/functions/v1/submit-enquiry'
+  : 'https://yegopxtbwrgqdfjuuiog.supabase.co/functions/v1/submit-enquiry';
+const FAILED = "Sorry, your message didn't send. Please try again, or email info@oaziimagery.org.";
 
 export default (DCLogic) =>
 class Component extends DCLogic {
@@ -26,8 +31,12 @@ class Component extends DCLogic {
       const body = new URLSearchParams(new FormData(form)).toString();
       this.setState({ sending: true, error: '' });
       fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
-        .then((r) => { if (!r.ok) throw new Error(String(r.status)); this.setState({ sent: true, sending: false }); })
-        .catch(() => this.setState({ sending: false, error: "Sorry, your message didn't send. Please try again, or email info@oaziimagery.org." }));
+        .then((r) => r.json().catch(() => ({})).then((data) => {
+          if (r.ok && data.ok) return this.setState({ sent: true, sending: false });
+          // The server explains what to fix (a missing field, or a repeat).
+          this.setState({ sending: false, error: typeof data.error === 'string' ? data.error : FAILED });
+        }))
+        .catch(() => this.setState({ sending: false, error: FAILED }));
     };
 
     return {

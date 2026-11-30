@@ -3,8 +3,7 @@
 export const SITE = {
   name: 'OAZI IMAGERY',
   url: 'https://www.oaziimagery.org',
-  // SIA, the signed-in client and team system. Not live yet: this link
-  // will not work until app.oaziimagery.org is set up.
+  // SIA, the signed-in client and team system.
   signInUrl: 'https://app.oaziimagery.org',
   ogImage: '/img/img023.jpg',
 };
