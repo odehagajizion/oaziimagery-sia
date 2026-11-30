@@ -10,6 +10,49 @@ const ENQUIRY_ENDPOINT = LOCAL
   : 'https://yegopxtbwrgqdfjuuiog.supabase.co/functions/v1/submit-enquiry';
 const FAILED = "Sorry, your message didn't send. Please try again, or email info@oaziimagery.org.";
 
+// Cloudflare Turnstile: an invisible "not a robot" check run when the visitor
+// presses Send. It shows a checkbox only when Cloudflare isn't sure. The
+// widget lives outside the page's re-rendered area, so picking a day or time
+// doesn't reset it. Local previews use Cloudflare's always-pass test key.
+// Leave TURNSTILE_SITE_KEY empty to send without the check.
+const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAGZ6amKVgy6V4KYx';
+let turnstile = null; // { id, pending }
+
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true;
+    s.onload = () => resolve(window.turnstile);
+    s.onerror = () => reject(new Error('turnstile'));
+    document.head.appendChild(s);
+  });
+}
+
+function turnstileToken() {
+  if (!TURNSTILE_SITE_KEY) return Promise.resolve('');
+  return loadTurnstile().then((ts) => new Promise((resolve, reject) => {
+    if (!turnstile) {
+      const box = document.createElement('div');
+      box.id = 'turnstile-box';
+      box.setAttribute('style', 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50');
+      document.body.appendChild(box);
+      turnstile = { id: null, pending: null };
+      turnstile.id = ts.render(box, {
+        sitekey: TURNSTILE_SITE_KEY,
+        execution: 'execute',
+        appearance: 'interaction-only',
+        callback: (token) => { const p = turnstile.pending; turnstile.pending = null; if (p) p.resolve(token); },
+        'error-callback': () => { const p = turnstile.pending; turnstile.pending = null; if (p) p.reject(new Error('turnstile')); },
+      });
+    }
+    turnstile.pending = { resolve, reject };
+    ts.reset(turnstile.id);
+    ts.execute(turnstile.id);
+  }));
+}
+
 export default (DCLogic) =>
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = { picked: ['film'], sent: false, sending: false, error: '', dayIdx: 0, time: '11:00' }; }
@@ -27,10 +70,13 @@ class Component extends DCLogic {
     const send = (e) => {
       e.preventDefault();
       if (s.sending) return;
-      const form = e.target;
-      const body = new URLSearchParams(new FormData(form)).toString();
+      const fields = new URLSearchParams(new FormData(e.target));
       this.setState({ sending: true, error: '' });
-      fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
+      turnstileToken()
+        .then((token) => {
+          if (token) fields.set('cf-turnstile-response', token);
+          return fetch(ENQUIRY_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields.toString() });
+        })
         .then((r) => r.json().catch(() => ({})).then((data) => {
           if (r.ok && data.ok) return this.setState({ sent: true, sending: false });
           // The server explains what to fix (a missing field, or a repeat).
