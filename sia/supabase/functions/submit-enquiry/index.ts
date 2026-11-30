@@ -37,8 +37,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function turnstileOk(token: string, ip: string | null) {
   const secret = Deno.env.get("TURNSTILE_SECRET_KEY");
-  if (!secret) return Deno.env.get("ALLOW_NO_TURNSTILE") === "true"; // local development only
-  if (!token) return false;
+  // ALLOW_NO_TURNSTILE=true accepts forms that carry no token (for local
+  // development, or to pause Turnstile on the website). A token that is
+  // sent is always checked.
+  const allowNone = Deno.env.get("ALLOW_NO_TURNSTILE") === "true";
+  if (!token) return allowNone;
+  if (!secret) return allowNone;
   const form = new FormData();
   form.append("secret", secret);
   form.append("response", token);
