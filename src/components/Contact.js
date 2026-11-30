@@ -15,7 +15,9 @@ const FAILED = "Sorry, your message didn't send. Please try again, or email info
 // widget lives outside the page's re-rendered area, so picking a day or time
 // doesn't reset it. Local previews use Cloudflare's always-pass test key.
 // Leave TURNSTILE_SITE_KEY empty to send without the check.
-const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '0x4AAAAAAGZ6amKVgy6V4KYx';
+// Paused on the live site: Send stopped working for visitors with the real
+// key (30 Nov 2026). Site key to restore once fixed: 0x4AAAAAAGZ6amKVgy6V4KYx
+const TURNSTILE_SITE_KEY = LOCAL ? '1x00000000000000000000AA' : '';
 // Never let the check hold up Send for long. If it fails or stalls, the form
 // is sent without a token and SIA decides whether to accept it.
 const TURNSTILE_WAIT_MS = 12000;
