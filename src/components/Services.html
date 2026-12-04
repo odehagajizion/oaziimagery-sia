@@ -34,7 +34,7 @@
 <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #B5ADA5">YOUR FIRST STEP</div>
 <div style="font-size: 16px; line-height: 1.55">{{rec.step}}</div>
 </div>
-<a href="Contact.dc.html" style="margin-top: auto; align-self: flex-start; background: #16429B; color: #FFFFFF; text-decoration: none; padding: 14px 22px; border-radius: 999px; font-weight: 600">{{rec.cta}}</a>
+<a href="{{rec.href}}" style="margin-top: auto; align-self: flex-start; background: #16429B; color: #FFFFFF; text-decoration: none; padding: 14px 22px; border-radius: 999px; font-weight: 600">{{rec.cta}}</a>
 </div>
 </div>
 </section>
@@ -73,6 +73,72 @@
 </sc-for>
 <a href="Contact.dc.html" style="margin-top: 8px; align-self: flex-start; background: #2B2D2F; color: #F4EFE9; text-decoration: none; padding: 14px 22px; border-radius: 999px; font-weight: 600">{{pillar.cta}}</a>
 </div>
+</div>
+</div>
+</section>
+
+
+<section id="digital-solutions" aria-labelledby="digital-solutions-title" style="max-width: 1240px; margin: 0 auto; padding: 88px 24px 0; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-end">
+<div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #12367F">DIGITAL SOLUTIONS · BUILT IN-HOUSE</div>
+<h2 id="digital-solutions-title" style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: clamp(32px, 3.8vw, 52px); line-height: 1.08; font-weight: 600; letter-spacing: -0.015em">Technology that makes your organisation work smarter.</h2>
+</div>
+<div style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: 20px; font-weight: 600">We help businesses and organisations turn operational challenges and innovative ideas into practical digital solutions.</p>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 48px">
+<p style="flex: 1 1 440px; margin: 0; font-size: 17px; line-height: 1.6; color: #4A433D">From building high-performing websites and custom business systems to developing digital platforms, automating workflows and integrating intelligent technologies, we design and build the infrastructure that helps organisations operate more efficiently and grow.</p>
+<div style="flex: 1 1 440px; display: flex; flex-direction: column; gap: 18px">
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #4A433D">Whether you need a better digital presence, a system to manage your operations or an entirely new software product, we bring the strategy, design and engineering together to make it work.</p>
+<a href="Contact.dc.html?interest=digital-solutions" style="align-self: flex-start; background: #16429B; color: #FFFFFF; text-decoration: none; padding: 14px 22px; border-radius: 999px; font-weight: 600">Tell us about your project →</a>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<sc-for list="{{offerings}}" as="o" hint-placeholder-count="5">
+<article style="flex: 1 1 340px; min-width: 0; background: #FBF8F4; border: 1px solid #E5DED3; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="font-family: Sora, Inter, sans-serif; font-size: 14px; font-weight: 600; color: #12367F">{{o.kicker}}</div>
+<h3 style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.2">{{o.title}}</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #4A433D">{{o.desc}}</p>
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #6B625A">THIS CAN INCLUDE</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.9; color: #4A433D">
+<sc-for list="{{o.items}}" as="it" hint-placeholder-count="6"><li>{{it.text}}</li></sc-for>
+</ul>
+<a href="{{o.href}}" aria-label="{{o.aria}}" style="margin-top: auto; font-weight: 600">Ask about this →</a>
+</article>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #6B625A; max-width: 820px">Every technology project is scoped with you first. After a free discovery call, we agree what to build, in what order and at what cost, so you only pay for what your organisation needs.</p>
+
+<div style="background: #2B2D2F; color: #F4EFE9; border-radius: 24px; padding: clamp(24px, 4vw, 48px); display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #8FAEE6">HOW WE BUILD</div>
+<h3 style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; font-weight: 600">One partner, from strategy to software.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C0B6">Technology solutions are engineered in-house by Ceempod Technologies, the technology arm of OAZI GROUP, and delivered through OAZI IMAGERY as your strategic partner.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #C9C0B6">You work with OAZI IMAGERY throughout: one team, one plan and one point of contact.</p>
+</div>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px">
+<div style="background: #232527; border-radius: 14px; padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #8FAEE6">OAZI GROUP</div><div style="font-size: 15px; color: #C9C0B6">The parent organisation</div></div>
+<div style="background: #232527; border-radius: 14px; padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #8FAEE6">CEEMPOD TECHNOLOGIES</div><div style="font-size: 15px; color: #C9C0B6">Engineering and software development</div></div>
+<div style="background: #16429B; border-radius: 14px; padding: 16px 18px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #FFFFFF">OAZI IMAGERY</div><div style="font-size: 15px; color: #FFFFFF">Your strategic partner and point of contact</div></div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; background: #FBF8F4; border: 1px solid #E5DED3; border-radius: 20px; padding: clamp(24px, 4vw, 44px)">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.16em; color: #12367F">IN-HOUSE: OAZI IMAGERY SIA</div>
+<h3 style="margin: 0; font-family: Sora, Inter, sans-serif; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.2; font-weight: 600">Built on experience. Delivered with purpose.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #4A433D">We believe in building what we understand and using what we build. OAZI IMAGERY operates its own client journey on OAZI IMAGERY SIA, an internal operations platform developed to coordinate our processes from initial enquiry to project delivery and impact reporting.</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #4A433D">Every enquiry sent through this website goes straight into SIA, and our clients follow their projects there.</p>
+</div>
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.14em; color: #6B625A">WHAT SIA COORDINATES</div>
+<sc-for list="{{sia}}" as="it" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #FFFFFF; border: 1px solid #E5DED3; border-radius: 12px; font-size: 15px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#12367F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{it.text}}</div>
+</sc-for>
 </div>
 </div>
 </section>

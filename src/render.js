@@ -118,8 +118,10 @@ export function createRenderer(doc, comps, routes = {}) {
       }
       let v = a.value.includes('{{') ? interp(a.value, scope) : a.value;
       if (v === false || v == null) continue;
-      if (a.name === 'href' && typeof v === 'string' && v.endsWith('.dc.html')) {
-        v = routes[v.replace(/^.*\//, '')] || '/';
+      // Design-file links become real URLs, keeping any ?query or #anchor.
+      const dc = a.name === 'href' && typeof v === 'string' ? v.match(/^(?:.*\/)?([A-Za-z]+\.dc\.html)([?#].*)?$/) : null;
+      if (dc) {
+        v = (routes[dc[1]] || '/') + (dc[2] || '');
       }
       el.setAttribute(a.name, String(v));
     }

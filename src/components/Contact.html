@@ -37,6 +37,12 @@
 <button type="button" aria-pressed="{{sv.pressed}}" onClick="{{sv.toggle}}" style="font: inherit; cursor: pointer; padding: 11px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; background: {{sv.bg}}; color: {{sv.fg}}; border: 1.5px solid {{sv.border}}">{{sv.label}}</button>
 </sc-for>
 </div>
+<div id="digital-solutions-choices" style="font-size: 13px; font-weight: 600; letter-spacing: 0.14em; color: #12367F; margin-top: 4px">DIGITAL SOLUTIONS</div>
+<div role="group" aria-labelledby="digital-solutions-choices" style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{techServices}}" as="sv" hint-placeholder-count="6">
+<button type="button" aria-pressed="{{sv.pressed}}" onClick="{{sv.toggle}}" style="font: inherit; cursor: pointer; padding: 11px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; background: {{sv.bg}}; color: {{sv.fg}}; border: 1.5px solid {{sv.border}}">{{sv.label}}</button>
+</sc-for>
+</div>
 <div style="font-size: 13px; color: #6B625A">Pick as many as you like.</div>
 </fieldset>
 <fieldset style="border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px">
